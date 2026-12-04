@@ -1,0 +1,215 @@
+{
+  "name": "06-target-subtree",
+  "request": {
+    "horizon_days": 28,
+    "cover_days": 7,
+    "hold_cost_per_unit_day": {
+      "frc": 1,
+      "rc": 2,
+      "store": 3
+    },
+    "nodes": [
+      {
+        "id": "FRC-1",
+        "type": "frc"
+      },
+      {
+        "id": "RC-1",
+        "type": "rc"
+      },
+      {
+        "id": "S-1",
+        "type": "store"
+      },
+      {
+        "id": "S-2",
+        "type": "store"
+      }
+    ],
+    "lanes": [
+      {
+        "from": "FRC-1",
+        "to": "RC-1",
+        "lead_days": 3,
+        "tariff_per_unit": 2
+      },
+      {
+        "from": "RC-1",
+        "to": "S-1",
+        "lead_days": 1,
+        "tariff_per_unit": 5
+      },
+      {
+        "from": "RC-1",
+        "to": "S-2",
+        "lead_days": 1,
+        "tariff_per_unit": 5
+      }
+    ],
+    "skus": [
+      {
+        "sku": "SKU-1"
+      }
+    ],
+    "init_stock": [
+      {
+        "node": "FRC-1",
+        "sku": "SKU-1",
+        "qty": 100
+      }
+    ],
+    "demand": [
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "day": 6,
+        "qty": 5
+      },
+      {
+        "store": "S-2",
+        "sku": "SKU-1",
+        "day": 6,
+        "qty": 5
+      }
+    ],
+    "weekly_plan": [
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "week": 5,
+        "qty": 10
+      },
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "week": 6,
+        "qty": 20
+      },
+      {
+        "store": "S-2",
+        "sku": "SKU-1",
+        "week": 5,
+        "qty": 10
+      },
+      {
+        "store": "S-2",
+        "sku": "SKU-1",
+        "week": 6,
+        "qty": 20
+      },
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "week": 1,
+        "qty": 999
+      },
+      {
+        "store": "S-2",
+        "sku": "SKU-1",
+        "week": 4,
+        "qty": 999
+      }
+    ],
+    "supply_cap": []
+  },
+  "expected": {
+    "fairness_permille": {
+      "SKU-1": 1000
+    },
+    "shipments": [
+      {
+        "from": "FRC-1",
+        "to": "RC-1",
+        "sku": "SKU-1",
+        "day": 1,
+        "units": 10
+      },
+      {
+        "from": "RC-1",
+        "to": "S-1",
+        "sku": "SKU-1",
+        "day": 5,
+        "units": 5
+      },
+      {
+        "from": "RC-1",
+        "to": "S-2",
+        "sku": "SKU-1",
+        "day": 5,
+        "units": 5
+      },
+      {
+        "from": "FRC-1",
+        "to": "RC-1",
+        "sku": "SKU-1",
+        "day": 23,
+        "units": 30
+      },
+      {
+        "from": "FRC-1",
+        "to": "RC-1",
+        "sku": "SKU-1",
+        "day": 25,
+        "units": 30
+      },
+      {
+        "from": "RC-1",
+        "to": "S-1",
+        "sku": "SKU-1",
+        "day": 27,
+        "units": 15
+      },
+      {
+        "from": "RC-1",
+        "to": "S-2",
+        "sku": "SKU-1",
+        "day": 27,
+        "units": 15
+      }
+    ],
+    "store_sales": [
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "plan": 5,
+        "sold": 5,
+        "unmet": 0
+      },
+      {
+        "store": "S-2",
+        "sku": "SKU-1",
+        "plan": 5,
+        "sold": 5,
+        "unmet": 0
+      }
+    ],
+    "terminal_stock": [
+      {
+        "node": "FRC-1",
+        "sku": "SKU-1",
+        "qty": 30
+      },
+      {
+        "node": "RC-1",
+        "sku": "SKU-1",
+        "qty": 30
+      },
+      {
+        "node": "S-1",
+        "sku": "SKU-1",
+        "qty": 15
+      },
+      {
+        "node": "S-2",
+        "sku": "SKU-1",
+        "qty": 15
+      }
+    ],
+    "cost": {
+      "transport_kopecks": 340,
+      "holding_kopecks": 2450,
+      "total_kopecks": 2790
+    },
+    "reasons": []
+  }
+}

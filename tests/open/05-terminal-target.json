@@ -1,0 +1,119 @@
+{
+  "name": "05-terminal-target",
+  "request": {
+    "horizon_days": 28,
+    "cover_days": 7,
+    "hold_cost_per_unit_day": {
+      "frc": 1,
+      "rc": 2,
+      "store": 3
+    },
+    "nodes": [
+      {
+        "id": "RC-1",
+        "type": "rc"
+      },
+      {
+        "id": "S-1",
+        "type": "store"
+      }
+    ],
+    "lanes": [
+      {
+        "from": "RC-1",
+        "to": "S-1",
+        "lead_days": 1,
+        "tariff_per_unit": 100
+      }
+    ],
+    "skus": [
+      {
+        "sku": "SKU-1"
+      }
+    ],
+    "init_stock": [
+      {
+        "node": "RC-1",
+        "sku": "SKU-1",
+        "qty": 450
+      }
+    ],
+    "demand": [
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "day": 2,
+        "qty": 150
+      }
+    ],
+    "weekly_plan": [
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "week": 5,
+        "qty": 100
+      },
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "week": 6,
+        "qty": 300
+      }
+    ],
+    "supply_cap": []
+  },
+  "expected": {
+    "fairness_permille": {
+      "SKU-1": 333
+    },
+    "shipments": [
+      {
+        "from": "RC-1",
+        "to": "S-1",
+        "sku": "SKU-1",
+        "day": 1,
+        "units": 50
+      },
+      {
+        "from": "RC-1",
+        "to": "S-1",
+        "sku": "SKU-1",
+        "day": 27,
+        "units": 200
+      }
+    ],
+    "store_sales": [
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "plan": 150,
+        "sold": 50,
+        "unmet": 100
+      }
+    ],
+    "terminal_stock": [
+      {
+        "node": "RC-1",
+        "sku": "SKU-1",
+        "qty": 200
+      },
+      {
+        "node": "S-1",
+        "sku": "SKU-1",
+        "qty": 200
+      }
+    ],
+    "cost": {
+      "transport_kopecks": 25000,
+      "holding_kopecks": 22200,
+      "total_kopecks": 47200
+    },
+    "reasons": [
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "code": "FAIRNESS_SHORTFALL"
+      }
+    ]
+  }
+}

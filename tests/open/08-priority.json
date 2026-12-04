@@ -1,0 +1,125 @@
+{
+  "name": "08-priority",
+  "request": {
+    "horizon_days": 28,
+    "cover_days": 7,
+    "hold_cost_per_unit_day": {
+      "frc": 1,
+      "rc": 2,
+      "store": 3
+    },
+    "nodes": [
+      {
+        "id": "RC-1",
+        "type": "rc"
+      },
+      {
+        "id": "A",
+        "type": "store",
+        "priority": 3
+      },
+      {
+        "id": "B",
+        "type": "store",
+        "priority": 1
+      }
+    ],
+    "lanes": [
+      {
+        "from": "RC-1",
+        "to": "A",
+        "lead_days": 1,
+        "tariff_per_unit": 100
+      },
+      {
+        "from": "RC-1",
+        "to": "B",
+        "lead_days": 1,
+        "tariff_per_unit": 100
+      }
+    ],
+    "skus": [
+      {
+        "sku": "SKU-1"
+      }
+    ],
+    "init_stock": [
+      {
+        "node": "RC-1",
+        "sku": "SKU-1",
+        "qty": 7
+      }
+    ],
+    "demand": [
+      {
+        "store": "A",
+        "sku": "SKU-1",
+        "day": 2,
+        "qty": 10
+      },
+      {
+        "store": "B",
+        "sku": "SKU-1",
+        "day": 2,
+        "qty": 2
+      }
+    ],
+    "weekly_plan": [],
+    "supply_cap": []
+  },
+  "expected": {
+    "fairness_permille": {
+      "SKU-1": 500
+    },
+    "shipments": [
+      {
+        "from": "RC-1",
+        "to": "A",
+        "sku": "SKU-1",
+        "day": 1,
+        "units": 6
+      },
+      {
+        "from": "RC-1",
+        "to": "B",
+        "sku": "SKU-1",
+        "day": 1,
+        "units": 1
+      }
+    ],
+    "store_sales": [
+      {
+        "store": "A",
+        "sku": "SKU-1",
+        "plan": 10,
+        "sold": 6,
+        "unmet": 4
+      },
+      {
+        "store": "B",
+        "sku": "SKU-1",
+        "plan": 2,
+        "sold": 1,
+        "unmet": 1
+      }
+    ],
+    "terminal_stock": [],
+    "cost": {
+      "transport_kopecks": 700,
+      "holding_kopecks": 0,
+      "total_kopecks": 700
+    },
+    "reasons": [
+      {
+        "store": "A",
+        "sku": "SKU-1",
+        "code": "FAIRNESS_SHORTFALL"
+      },
+      {
+        "store": "B",
+        "sku": "SKU-1",
+        "code": "FAIRNESS_SHORTFALL"
+      }
+    ]
+  }
+}

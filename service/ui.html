@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Кейс 2 — Пополнение сети складов</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8;
+      --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px; font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; background: #064e3b; color: #6ee7b7; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    button {
+      background: #334155; color: var(--text); border: 1px solid #475569;
+      border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 0.85rem;
+    }
+    button:hover { background: #475569; }
+    button.primary { background: var(--accent); color: #0f172a; font-weight: 600; border: none; padding: 9px 18px; }
+    button.primary:hover { filter: brightness(1.1); }
+    textarea {
+      width: 100%; height: 340px; background: #0b1220; color: #e2e8f0;
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; resize: vertical;
+    }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat { background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .stat .lbl { font-size: 0.75rem; color: var(--muted); }
+    .stat .val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .err-box { background: #450a0a; border: 1px solid #991b1b; color: #fecaca; padding: 10px; border-radius: 8px; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    h3 { margin: 14px 0 6px; font-size: 0.95rem; color: var(--accent); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Кейс 2: Пополнение сети складов</h1>
+      <div class="muted">Оптимальный поток (OR-Tools MaxFlow + HiGHS Simplex)</div>
+    </div>
+    <div class="badge" id="health">Проверка /healthz...</div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="presets">
+        <button onclick="loadPreset('basic')">01: Базовый</button>
+        <button onclick="loadPreset('calendar')">03: Календарь плеча</button>
+        <button onclick="loadPreset('subtree')">06: Поддерево R8</button>
+        <button onclick="loadPreset('fairness')">07: Справедливость</button>
+        <button onclick="loadPreset('backup')">09: Резервный РЦ</button>
+      </div>
+      <textarea id="jsonInput"></textarea>
+      <div style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center;">
+        <button class="primary" onclick="runPlan()">Рассчитать план</button>
+        <span class="muted" id="timing"></span>
+      </div>
+    </div>
+
+    <div class="card" id="output">
+      <div class="muted">Выберите пресет слева или вставьте свой JSON и нажмите «Рассчитать план».</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PRESETS = {
+  basic: {
+    horizon_days: 28, cover_days: 7,
+    hold_cost_per_unit_day: {frc: 1, rc: 2, store: 3},
+    nodes: [{id: "RC-1", type: "rc"}, {id: "S-1", type: "store"}],
+    lanes: [{from: "RC-1", to: "S-1", lead_days: 1, tariff_per_unit: 5}],
+    skus: [{sku: "SKU-1"}],
+    init_stock: [{node: "RC-1", sku: "SKU-1", qty: 10}],
+    demand: [{store: "S-1", sku: "SKU-1", day: 2, qty: 5}, {store: "S-1", sku: "SKU-1", day: 3, qty: 5}],
+    weekly_plan: [], supply_cap: []
+  },
+  calendar: {
+    horizon_days: 28, cover_days: 7,
+    hold_cost_per_unit_day: {frc: 1, rc: 2, store: 3},
+    nodes: [{id: "RC-1", type: "rc"}, {id: "S-1", type: "store", priority: 1}],
+    lanes: [{from: "RC-1", to: "S-1", lead_days: 2, tariff_per_unit: 10, ship_weekdays: [1, 3, 5]}],
+    skus: [{sku: "SKU-1"}],
+    init_stock: [{node: "RC-1", sku: "SKU-1", qty: 12}],
+    demand: [{store: "S-1", sku: "SKU-1", day: 3, qty: 4}, {store: "S-1", sku: "SKU-1", day: 4, qty: 4}, {store: "S-1", sku: "SKU-1", day: 5, qty: 4}],
+    weekly_plan: [], supply_cap: []
+  },
+  subtree: {
+    horizon_days: 28, cover_days: 7,
+    hold_cost_per_unit_day: {frc: 1, rc: 2, store: 3},
+    nodes: [{id: "FRC-1", type: "frc"}, {id: "RC-1", type: "rc"}, {id: "S-1", type: "store"}, {id: "S-2", type: "store"}],
+    lanes: [{from: "FRC-1", to: "RC-1", lead_days: 3, tariff_per_unit: 2}, {from: "RC-1", to: "S-1", lead_days: 1, tariff_per_unit: 5}, {from: "RC-1", to: "S-2", lead_days: 1, tariff_per_unit: 5}],
+    skus: [{sku: "SKU-1"}],
+    init_stock: [{node: "FRC-1", sku: "SKU-1", qty: 100}],
+    demand: [{store: "S-1", sku: "SKU-1", day: 6, qty: 5}, {store: "S-2", sku: "SKU-1", day: 6, qty: 5}],
+    weekly_plan: [{store: "S-1", sku: "SKU-1", week: 5, qty: 10}, {store: "S-1", sku: "SKU-1", week: 6, qty: 20}, {store: "S-2", sku: "SKU-1", week: 5, qty: 10}, {store: "S-2", sku: "SKU-1", week: 6, qty: 20}],
+    supply_cap: []
+  },
+  fairness: {
+    horizon_days: 28, cover_days: 7,
+    hold_cost_per_unit_day: {frc: 1, rc: 2, store: 3},
+    nodes: [{id: "RC-1", type: "rc"}, {id: "A", type: "store", priority: 3}, {id: "B", type: "store", priority: 1}, {id: "C", type: "store", priority: 2}],
+    lanes: [{from: "RC-1", to: "A", lead_days: 1, tariff_per_unit: 100}, {from: "RC-1", to: "B", lead_days: 1, tariff_per_unit: 100}, {from: "RC-1", to: "C", lead_days: 1, tariff_per_unit: 100}],
+    skus: [{sku: "SKU-1"}],
+    init_stock: [{node: "RC-1", sku: "SKU-1", qty: 100}],
+    demand: [{store: "A", sku: "SKU-1", day: 2, qty: 100}, {store: "B", sku: "SKU-1", day: 2, qty: 100}, {store: "C", sku: "SKU-1", day: 2, qty: 1}],
+    weekly_plan: [], supply_cap: []
+  },
+  backup: {
+    horizon_days: 28, cover_days: 7,
+    hold_cost_per_unit_day: {frc: 1, rc: 2, store: 3},
+    nodes: [{id: "RC-1", type: "rc"}, {id: "RC-2", type: "rc"}, {id: "S-1", type: "store"}],
+    lanes: [{from: "RC-1", to: "S-1", lead_days: 2, tariff_per_unit: 100, role: "primary"}, {from: "RC-2", to: "S-1", lead_days: 5, tariff_per_unit: 150, role: "backup"}],
+    skus: [{sku: "SKU-1"}],
+    init_stock: [{node: "RC-1", sku: "SKU-1", qty: 0}, {node: "RC-2", sku: "SKU-1", qty: 30}],
+    demand: [{store: "S-1", sku: "SKU-1", day: 6, qty: 30}],
+    weekly_plan: [], supply_cap: []
+  }
+};
+
+function loadPreset(k) {
+  document.getElementById("jsonInput").value = JSON.stringify(PRESETS[k], null, 2);
+}
+
+async function checkHealth() {
+  try {
+    const r = await fetch("/healthz");
+    const j = await r.json();
+    document.getElementById("health").textContent = j.status === "ok" ? "Сервис активен (/healthz: ok)" : "Ошибка";
+  } catch {
+    document.getElementById("health").textContent = "Нет связи";
+  }
+}
+
+async function runPlan() {
+  const out = document.getElementById("output");
+  const timing = document.getElementById("timing");
+  let body;
+  try {
+    body = JSON.parse(document.getElementById("jsonInput").value);
+  } catch (e) {
+    out.innerHTML = `<div class="err-box">Невалидный JSON: ${e.message}</div>`;
+    return;
+  }
+  const t0 = performance.now();
+  const res = await fetch("/v1/plan", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body)
+  });
+  const ms = (performance.now() - t0).toFixed(1);
+  timing.textContent = `HTTP ${res.status} · ${ms} мс`;
+  const data = await res.json();
+  if (!res.ok) {
+    out.innerHTML = `<div class="err-box"><strong>${data.error?.code || res.status}</strong><pre>${JSON.stringify(data, null, 2)}</pre></div>`;
+    return;
+  }
+
+  const reasonsMap = {};
+  for (const r of (data.reasons || [])) reasonsMap[`${r.store}|${r.sku}`] = r.code;
+  const fEntries = Object.entries(data.fairness_permille || {}).map(([k, v]) => `${k}: ${v}‰`).join(", ");
+
+  let html = `
+    <div class="stats">
+      <div class="stat"><div class="lbl">Заполненность</div><div class="val">${fEntries || "—"}</div></div>
+      <div class="stat"><div class="lbl">Транспорт (коп.)</div><div class="val">${data.cost.transport_kopecks}</div></div>
+      <div class="stat"><div class="lbl">Хранение (коп.)</div><div class="val">${data.cost.holding_kopecks}</div></div>
+      <div class="stat"><div class="lbl">Итого (коп.)</div><div class="val">${data.cost.total_kopecks}</div></div>
+    </div>
+    <h3>Продажи в магазинах</h3>
+    <table><thead><tr><th>Магазин</th><th>SKU</th><th>План</th><th>Продано</th><th>Недопоставка</th><th>Причина</th></tr></thead><tbody>
+      ${(data.store_sales || []).map(r => `<tr><td>${r.store}</td><td>${r.sku}</td><td>${r.plan}</td><td>${r.sold}</td><td>${r.unmet}</td><td>${reasonsMap[`${r.store}|${r.sku}`] || "—"}</td></tr>`).join("")}
+    </tbody></table>
+    <h3>Отгрузки (${(data.shipments || []).length})</h3>
+    <table><thead><tr><th>День</th><th>Откуда</th><th>Куда</th><th>SKU</th><th>Штук</th></tr></thead><tbody>
+      ${(data.shipments || []).map(r => `<tr><td>${r.day}</td><td>${r.from}</td><td>${r.to}</td><td>${r.sku}</td><td>${r.units}</td></tr>`).join("")}
+    </tbody></table>
+  `;
+  if ((data.terminal_stock || []).length) {
+    html += `<h3>Терминальный запас</h3><table><thead><tr><th>Узел</th><th>SKU</th><th>Остаток</th></tr></thead><tbody>
+      ${data.terminal_stock.map(r => `<tr><td>${r.node}</td><td>${r.sku}</td><td>${r.qty}</td></tr>`).join("")}
+    </tbody></table>`;
+  }
+  out.innerHTML = html;
+}
+
+loadPreset("fairness");
+checkHealth();
+</script>
+</body>
+</html>

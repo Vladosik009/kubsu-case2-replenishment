@@ -1,0 +1,156 @@
+{
+  "name": "07-fairness",
+  "request": {
+    "horizon_days": 28,
+    "cover_days": 7,
+    "hold_cost_per_unit_day": {
+      "frc": 1,
+      "rc": 2,
+      "store": 3
+    },
+    "nodes": [
+      {
+        "id": "RC-1",
+        "type": "rc"
+      },
+      {
+        "id": "A",
+        "type": "store",
+        "priority": 3
+      },
+      {
+        "id": "B",
+        "type": "store",
+        "priority": 1
+      },
+      {
+        "id": "C",
+        "type": "store",
+        "priority": 2
+      }
+    ],
+    "lanes": [
+      {
+        "from": "RC-1",
+        "to": "A",
+        "lead_days": 1,
+        "tariff_per_unit": 100
+      },
+      {
+        "from": "RC-1",
+        "to": "B",
+        "lead_days": 1,
+        "tariff_per_unit": 100
+      },
+      {
+        "from": "RC-1",
+        "to": "C",
+        "lead_days": 1,
+        "tariff_per_unit": 100
+      }
+    ],
+    "skus": [
+      {
+        "sku": "SKU-1"
+      }
+    ],
+    "init_stock": [
+      {
+        "node": "RC-1",
+        "sku": "SKU-1",
+        "qty": 100
+      }
+    ],
+    "demand": [
+      {
+        "store": "A",
+        "sku": "SKU-1",
+        "day": 2,
+        "qty": 100
+      },
+      {
+        "store": "B",
+        "sku": "SKU-1",
+        "day": 2,
+        "qty": 100
+      },
+      {
+        "store": "C",
+        "sku": "SKU-1",
+        "day": 2,
+        "qty": 1
+      }
+    ],
+    "weekly_plan": [],
+    "supply_cap": []
+  },
+  "expected": {
+    "fairness_permille": {
+      "SKU-1": 490
+    },
+    "shipments": [
+      {
+        "from": "RC-1",
+        "to": "A",
+        "sku": "SKU-1",
+        "day": 1,
+        "units": 50
+      },
+      {
+        "from": "RC-1",
+        "to": "B",
+        "sku": "SKU-1",
+        "day": 1,
+        "units": 49
+      },
+      {
+        "from": "RC-1",
+        "to": "C",
+        "sku": "SKU-1",
+        "day": 1,
+        "units": 1
+      }
+    ],
+    "store_sales": [
+      {
+        "store": "A",
+        "sku": "SKU-1",
+        "plan": 100,
+        "sold": 50,
+        "unmet": 50
+      },
+      {
+        "store": "B",
+        "sku": "SKU-1",
+        "plan": 100,
+        "sold": 49,
+        "unmet": 51
+      },
+      {
+        "store": "C",
+        "sku": "SKU-1",
+        "plan": 1,
+        "sold": 1,
+        "unmet": 0
+      }
+    ],
+    "terminal_stock": [],
+    "cost": {
+      "transport_kopecks": 10000,
+      "holding_kopecks": 0,
+      "total_kopecks": 10000
+    },
+    "reasons": [
+      {
+        "store": "A",
+        "sku": "SKU-1",
+        "code": "FAIRNESS_SHORTFALL"
+      },
+      {
+        "store": "B",
+        "sku": "SKU-1",
+        "code": "FAIRNESS_SHORTFALL"
+      }
+    ]
+  }
+}

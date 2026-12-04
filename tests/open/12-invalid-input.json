@@ -1,0 +1,58 @@
+{
+  "name": "12-invalid-input",
+  "request": {
+    "horizon_days": 28,
+    "cover_days": 7,
+    "hold_cost_per_unit_day": {
+      "frc": 1,
+      "rc": 2,
+      "store": 3
+    },
+    "nodes": [
+      {
+        "id": "RC-1",
+        "type": "rc"
+      },
+      {
+        "id": "S-1",
+        "type": "store"
+      }
+    ],
+    "lanes": [
+      {
+        "from": "RC-1",
+        "to": "S-1",
+        "lead_days": 1,
+        "tariff_per_unit": 5
+      }
+    ],
+    "skus": [
+      {
+        "sku": "SKU-1"
+      }
+    ],
+    "init_stock": [
+      {
+        "node": "RC-1",
+        "sku": "SKU-1",
+        "qty": 20
+      }
+    ],
+    "demand": [
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "day": 40,
+        "qty": 5
+      }
+    ],
+    "weekly_plan": [],
+    "supply_cap": []
+  },
+  "expected": {
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "status": 400
+    }
+  }
+}

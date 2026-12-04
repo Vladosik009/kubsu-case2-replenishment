@@ -1,0 +1,99 @@
+{
+  "name": "09-backup-rc",
+  "request": {
+    "horizon_days": 28,
+    "cover_days": 7,
+    "hold_cost_per_unit_day": {
+      "frc": 1,
+      "rc": 2,
+      "store": 3
+    },
+    "nodes": [
+      {
+        "id": "RC-1",
+        "type": "rc"
+      },
+      {
+        "id": "RC-2",
+        "type": "rc"
+      },
+      {
+        "id": "S-1",
+        "type": "store"
+      }
+    ],
+    "lanes": [
+      {
+        "from": "RC-1",
+        "to": "S-1",
+        "lead_days": 2,
+        "tariff_per_unit": 100,
+        "role": "primary"
+      },
+      {
+        "from": "RC-2",
+        "to": "S-1",
+        "lead_days": 5,
+        "tariff_per_unit": 150,
+        "role": "backup"
+      }
+    ],
+    "skus": [
+      {
+        "sku": "SKU-1"
+      }
+    ],
+    "init_stock": [
+      {
+        "node": "RC-1",
+        "sku": "SKU-1",
+        "qty": 0
+      },
+      {
+        "node": "RC-2",
+        "sku": "SKU-1",
+        "qty": 30
+      }
+    ],
+    "demand": [
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "day": 6,
+        "qty": 30
+      }
+    ],
+    "weekly_plan": [],
+    "supply_cap": []
+  },
+  "expected": {
+    "fairness_permille": {
+      "SKU-1": 1000
+    },
+    "shipments": [
+      {
+        "from": "RC-2",
+        "to": "S-1",
+        "sku": "SKU-1",
+        "day": 1,
+        "units": 30
+      }
+    ],
+    "store_sales": [
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "plan": 30,
+        "sold": 30,
+        "unmet": 0
+      }
+    ],
+    "terminal_stock": [],
+    "cost": {
+      "transport_kopecks": 4500,
+      "holding_kopecks": 0,
+      "total_kopecks": 4500
+    },
+    "reasons": []
+  }
+}

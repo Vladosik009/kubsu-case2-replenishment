@@ -1,0 +1,36 @@
+name: Case 2 CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install ortools highspy
+
+      - name: Run brute-force oracle (200 instances)
+        run: python tests/oracle.py --n 200 --seed 42
+
+      - name: Start service and run open tests (12/12)
+        run: |
+          python -m service.main &
+          PID=$!
+          sleep 2
+          curl -f http://127.0.0.1:8080/healthz
+          python tests/run.py --base-url http://127.0.0.1:8080
+          kill $PID
+
+      - name: Build Docker image
+        run: docker build -t case2-calc .

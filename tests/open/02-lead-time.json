@@ -1,0 +1,94 @@
+{
+  "name": "02-lead-time",
+  "request": {
+    "horizon_days": 28,
+    "cover_days": 7,
+    "hold_cost_per_unit_day": {
+      "frc": 1,
+      "rc": 2,
+      "store": 3
+    },
+    "nodes": [
+      {
+        "id": "RC-1",
+        "type": "rc"
+      },
+      {
+        "id": "S-1",
+        "type": "store"
+      }
+    ],
+    "lanes": [
+      {
+        "from": "RC-1",
+        "to": "S-1",
+        "lead_days": 3,
+        "tariff_per_unit": 5
+      }
+    ],
+    "skus": [
+      {
+        "sku": "SKU-1"
+      }
+    ],
+    "init_stock": [
+      {
+        "node": "RC-1",
+        "sku": "SKU-1",
+        "qty": 5
+      }
+    ],
+    "demand": [
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "day": 2,
+        "qty": 5
+      },
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "day": 6,
+        "qty": 5
+      }
+    ],
+    "weekly_plan": [],
+    "supply_cap": []
+  },
+  "expected": {
+    "fairness_permille": {
+      "SKU-1": 500
+    },
+    "shipments": [
+      {
+        "from": "RC-1",
+        "to": "S-1",
+        "sku": "SKU-1",
+        "day": 3,
+        "units": 5
+      }
+    ],
+    "store_sales": [
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "plan": 10,
+        "sold": 5,
+        "unmet": 5
+      }
+    ],
+    "terminal_stock": [],
+    "cost": {
+      "transport_kopecks": 25,
+      "holding_kopecks": 20,
+      "total_kopecks": 45
+    },
+    "reasons": [
+      {
+        "store": "S-1",
+        "sku": "SKU-1",
+        "code": "FAIRNESS_SHORTFALL"
+      }
+    ]
+  }
+}

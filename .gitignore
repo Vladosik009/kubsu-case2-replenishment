@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+load/*.json
+load/*.csv
+!load/README.md

@@ -1,0 +1,31 @@
+# Имя проекта задано явно: иначе compose берёт имя каталога ("template"), и
+# у всех трёх кейсов совпадают имена контейнеров и сети, а `docker compose down`
+# одного кейса гасит контейнер другого.
+name: case2-calc
+
+services:
+  calc:
+    build:
+      context: .
+      args:
+        BASE_IMAGE: ${BASE_IMAGE:-public.ecr.aws/docker/library/python:3.12-slim}
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/healthz')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  load:
+    build:
+      context: .
+      args:
+        BASE_IMAGE: ${BASE_IMAGE:-public.ecr.aws/docker/library/python:3.12-slim}
+    profiles: ["load"]
+    depends_on:
+      calc:
+        condition: service_healthy
+    command: >
+      python tests/load.py --base-url http://calc:8080
+      --profile a --concurrency 8 --duration 20
