@@ -223,7 +223,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
-        if self.path == "/healthz":
+        if self.path == "/healthz" or self.path == "/health":
             return self._send(200, {"status": "ok"})
         if self.path == "/metrics":
             with _METRICS_LOCK:
