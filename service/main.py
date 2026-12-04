@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from service.solver import TerminalTargetInfeasible, plan
 
 PORT = int(os.environ.get("PORT", "8080"))
-WORKERS = int(os.environ.get("WORKERS", str(min(8, os.cpu_count() or 4))))
+WORKERS = int(os.environ.get("WORKERS", str(min(2, os.cpu_count() or 2))))
 _UI_PATH = os.path.join(os.path.dirname(__file__), "ui.html")
 
 _POOL: ProcessPoolExecutor | None = None
@@ -313,9 +313,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    # Pre-warm worker pool before accepting requests
-    pool = _get_pool()
-    list(pool.map(int, ["0"] * WORKERS))
+    print(f"Starting Case 2 service on 0.0.0.0:{PORT} (workers={WORKERS})", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
 
 
