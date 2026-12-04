@@ -1,0 +1,35 @@
+stages: [build, push, deploy]
+
+# shared — тег раннера лаборатории, на котором есть Docker
+default:
+  tags: ["shared"]
+
+build:
+  stage: build
+  script:
+    - docker build -t $DOCKERHUB_USER/$CI_PROJECT_NAME:$CI_COMMIT_SHORT_SHA .
+
+push:
+  stage: push
+  script:
+    - echo $DOCKERHUB_TOKEN | docker login -u $DOCKERHUB_USER --password-stdin
+    - docker push $DOCKERHUB_USER/$CI_PROJECT_NAME:$CI_COMMIT_SHORT_SHA
+
+deploy:
+  stage: deploy
+  before_script:
+    - mkdir -p ~/.ssh
+    - echo "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+    # ключ деплоя — только в ssh-agent на время job'а, на диск раннера не пишем
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add - > /dev/null
+  script:
+    # DEPLOY_PORT выдаёт оргкомитет с проектом — студентам его не выбирать
+    - ssh deploy@$DEPLOY_HOST "
+        docker pull $DOCKERHUB_USER/$CI_PROJECT_NAME:$CI_COMMIT_SHORT_SHA &&
+        (docker stop $CI_PROJECT_NAME || true) &&
+        (docker rm $CI_PROJECT_NAME || true) &&
+        docker run -d --name $CI_PROJECT_NAME --restart unless-stopped
+        -p $DEPLOY_PORT:8000
+        $DOCKERHUB_USER/$CI_PROJECT_NAME:$CI_COMMIT_SHORT_SHA"
+  only: [main]
